@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Sudokat</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sudokat">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f6f4f0">
+<meta name="claude:search" content="Sudokat er et logisk puslespill i stil med sudoku og Star Battle/Queens: finn ett gjemt dyr i hver rad, kolonne og fargefelt, uten at to dyr står inntil hverandre. Trykk for å krysse ut, hold inne og dra for å krysse ut flere, dobbelttrykk for å lete. Runde fargerike fliser, søte katter, bjørner, kaniner, rever og pandaer, med hint og angre.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root{color-scheme:light;--bg:#f6f4f0;--card:#fff;--ink:#2d2c33;--muted:#8a857c;--accent:#2f8f6a;--red:#e0483a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Fredoka",ui-rounded,system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;overflow-x:clip}
+body{min-height:100vh;display:flex;justify-content:center}
+button{font:inherit;color:inherit}
+</style>
+</head>
+<body>
+<style>
+.app{width:100%;max-width:540px;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:12px}
+header{display:flex;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:46px;height:46px;border-radius:12px;overflow:hidden;flex:none;box-shadow:0 2px 8px rgba(60,50,30,.15)}
+.logo svg{width:100%;height:100%;display:block}
+h1{font-size:26px;margin:0;font-weight:700;letter-spacing:-.3px;line-height:1.05}
+h1 span{color:#eda12a}
+.sub{font-size:13px;color:var(--muted);font-weight:500}
+.hright{display:flex;align-items:center;gap:10px}
+.timer{font-variant-numeric:tabular-nums;font-weight:600;font-size:16px;color:var(--muted)}
+.qbtn{width:36px;height:36px;border-radius:50%;border:none;background:var(--card);box-shadow:0 2px 8px rgba(0,0,0,.08);font-weight:700;font-size:17px;cursor:pointer}
+.found{display:flex;justify-content:center;gap:4px;min-height:34px;align-items:center}
+.found .s{width:var(--fs,32px);height:var(--fs,32px);display:block;filter:drop-shadow(0 1px 0 rgba(0,0,0,.12))}
+.found .s svg{width:100%;height:100%;display:block}
+.found .s.pop{animation:fpop .6s cubic-bezier(.3,1.7,.5,1)}
+@keyframes fpop{0%{transform:scale(.3)}60%{transform:scale(1.35)}100%{transform:scale(1)}}
+</style>
+<div class="app">
+  <header>
+    <div class="brand"><span class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" aria-hidden="true">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="30%" r="80%">
+      <stop offset="0" stop-color="#fff8e8"/>
+      <stop offset="1" stop-color="#ffe2b0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- sparkles -->
+  <g fill="#ffc93c">
+    <path d="M160 190l12 30 30 12-30 12-12 30-12-30-30-12 30-12z"/>
+    <path d="M868 250l9 22 22 9-22 9-9 22-9-22-22-9 22-9z"/>
+  </g>
+  <circle cx="850" cy="150" r="10" fill="#f29cc4"/>
+  <circle cx="205" cy="330" r="8" fill="#5aaee8"/>
+  <!-- cat peeking -->
+  <g transform="translate(262 62) scale(5)">
+    <path d="M13 54L19 8L47 30Z" fill="#2d2c33" stroke="#2d2c33" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M87 54L81 8L53 30Z" fill="#2d2c33" stroke="#2d2c33" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="50" cy="59" rx="39" ry="33" fill="#2d2c33"/>
+    <path d="M22 40L23.5 19L38 31Z" fill="#f4a6b8"/><path d="M78 40L76.5 19L62 31Z" fill="#f4a6b8"/>
+    <path d="M44 28Q50 25 56 28L61 62Q50 66 39 62Z" fill="#fff"/>
+    <ellipse cx="50" cy="74" rx="23" ry="15" fill="#fff"/>
+    <circle cx="33" cy="55" r="11" fill="#fff" stroke="#2d2c33" stroke-width="2"/><circle cx="34" cy="57" r="6.8" fill="#1d1c22"/><circle cx="36.8" cy="54" r="2.6" fill="#fff"/>
+    <circle cx="67" cy="55" r="11" fill="#fff" stroke="#2d2c33" stroke-width="2"/><circle cx="68" cy="57" r="6.8" fill="#1d1c22"/><circle cx="70.8" cy="54" r="2.6" fill="#fff"/>
+    <path d="M45.5 66h9l-4.5 5z" fill="#f28aa5"/>
+    <path d="M43 75q3.5 4.5 7 0q3.5 4.5 7 0" stroke="#2d2c33" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="25" cy="70" rx="6.5" ry="3.8" fill="#f7a3b8" opacity=".8"/><ellipse cx="75" cy="70" rx="6.5" ry="3.8" fill="#f7a3b8" opacity=".8"/>
+  </g>
+  <!-- tile grid -->
+  <g>
+    <rect x="257" y="478" width="510" height="510" rx="46" fill="#fff"/>
+    <rect x="271" y="492" width="152" height="152" rx="22" fill="#5aaee8"/>
+    <rect x="436" y="492" width="152" height="152" rx="22" fill="#f29cc4"/>
+    <rect x="601" y="492" width="152" height="152" rx="22" fill="#eda12a"/>
+    <rect x="271" y="657" width="152" height="152" rx="22" fill="#8fcf5b"/>
+    <rect x="436" y="657" width="152" height="152" rx="22" fill="#c25ec9"/>
+    <rect x="601" y="657" width="152" height="152" rx="22" fill="#f2d24b"/>
+    <rect x="271" y="822" width="152" height="152" rx="22" fill="#46a89a"/>
+    <rect x="436" y="822" width="152" height="152" rx="22" fill="#ec6b5e"/>
+    <rect x="601" y="822" width="152" height="152" rx="22" fill="#7b86e0"/>
+    <g stroke="#fff" stroke-width="27" stroke-linecap="round">
+      <path d="M309 860l76 76M385 860l-76 76"/>
+      <path d="M639 695l76 76M715 695l-76 76"/>
+    </g>
+  </g>
+  <!-- paws over the edge -->
+  <g fill="#fff" stroke="#2d2c33" stroke-width="7">
+    <ellipse cx="418" cy="486" rx="50" ry="34"/>
+    <ellipse cx="606" cy="486" rx="50" ry="34"/>
+  </g>
+  <g stroke="#2d2c33" stroke-width="6" stroke-linecap="round">
+    <path d="M402 474v20M434 474v20M590 474v20M622 474v20"/>
+  </g>
+</svg></span><div><h1>Sudo<span>kat</span></h1><div class="sub" id="subtitle">10×10 · Lett</div></div></div>
+    <div class="hright"><div class="timer" id="timer">0:00</div><button class="qbtn" id="btnRules" aria-label="Regler">?</button></div>
+  </header>
+  <div class="found" id="found"></div>
+
+<style>
+.wrap{position:relative;background:var(--card);border-radius:18px;padding:6px;box-shadow:0 6px 24px rgba(60,50,30,.08)}
+.board{display:grid;width:100%;aspect-ratio:1;gap:var(--gap,5px);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.cell{position:relative;border-radius:calc(var(--cs)*.11);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .12s,filter .12s}
+.cell>*{pointer-events:none}
+.cell.press{transform:scale(.92)}
+.cell .x{width:100%;height:100%;color:#fff;filter:drop-shadow(0 1px 1px rgba(0,0,0,.08))}
+.cell .x.in{animation:xin .18s ease-out}
+@keyframes xin{from{transform:scale(.3);opacity:0}}
+.cell .ani{width:92%;height:92%;filter:drop-shadow(0 2px 0 rgba(0,0,0,.18))}
+.cell .ani.peek{animation:peek .75s cubic-bezier(.3,1.4,.5,1) both}
+@keyframes peek{0%{transform:translateY(55%) scale(.2)}45%{transform:translateY(-24%) scale(1.12,.9)}65%{transform:translateY(5%) scale(.94,1.07)}82%{transform:translateY(-3%)}100%{transform:none}}
+.cell.found{animation:tilepop .5s ease-out}
+@keyframes tilepop{0%{transform:scale(.82)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+.cell.wrong{background:var(--red)!important;animation:shake .45s}
+.cell.wrong::after{content:"";position:absolute;inset:28%;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2 2L8 8M8 2L2 8' stroke='white' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E")}
+.cell.ghost .ani{opacity:.5}
+.cell.hintx{animation:hintx .9s ease-out}
+@keyframes hintx{0%{transform:scale(1)}40%{transform:scale(.86);filter:brightness(1.25)}100%{transform:scale(1)}}
+.cell.hintani{animation:hinta 1s ease-in-out 3}
+@keyframes hinta{0%,100%{box-shadow:inset 0 0 0 0 #fff,0 0 0 0 rgba(255,201,60,0)}50%{box-shadow:inset 0 0 0 3px #fff,0 0 0 5px rgba(255,201,60,.9)}}
+.cell.zone::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 3px rgba(255,255,255,.85);animation:zfade 2.6s forwards}
+@keyframes zfade{0%,70%{opacity:1}100%{opacity:0}}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite;animation-delay:var(--bd,0s)}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.fx{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.fx i{position:absolute;display:block}
+.loading{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(255,255,255,.88);border-radius:22px;font-weight:600;color:var(--muted);text-align:center;padding:20px}
+.loading.show{display:flex}
+.loading .bob{width:64px;height:64px;animation:bob 1s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-10px) rotate(-6deg)}}
+</style>
+  <div class="wrap" id="wrap">
+    <div class="board" id="board"></div>
+    <div class="fx" id="fx"></div>
+    <div class="loading show" id="loading"><div class="bob" id="loadAni"></div><div id="loadtxt">Dyrene gjemmer seg…</div></div>
+  </div>
+
+<style>
+.tools{display:flex;justify-content:space-around;gap:6px;margin-top:6px}
+.tool{display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:none;cursor:pointer;padding:0;font-size:13px;font-weight:600;color:var(--muted)}
+.tool .r{width:62px;height:62px;border-radius:50%;background:var(--card);box-shadow:0 4px 14px rgba(60,50,30,.12);display:flex;align-items:center;justify-content:center;transition:transform .1s}
+.tool:active .r{transform:scale(.9)}
+.tool svg{width:32px;height:32px}
+.tool.main .r{box-shadow:0 0 0 4px #ffe3a3,0 4px 14px rgba(60,50,30,.12)}
+.help{font-size:13px;color:var(--muted);text-align:center;line-height:1.45}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;background:var(--ink);color:#fff;padding:12px 16px;border-radius:16px;font-weight:500;font-size:15px;line-height:1.35;max-width:min(92vw,480px);transition:.25s;z-index:30;pointer-events:none;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+  <div class="tools">
+    <button class="tool" id="btnHint"><span class="r"><svg viewBox="0 0 32 32"><path d="M16 3a9 9 0 0 0-5.3 16.3c.8.6 1.3 1.5 1.3 2.5V23h8v-1.2c0-1 .5-1.9 1.3-2.5A9 9 0 0 0 16 3z" fill="#ffc93c"/><path d="M12.5 7.5a6 6 0 0 1 3.5-1" stroke="#fff3c4" stroke-width="2" stroke-linecap="round" fill="none"/><rect x="12" y="24" width="8" height="2.6" rx="1.3" fill="#8a7bd6"/><rect x="13" y="27.2" width="6" height="2.4" rx="1.2" fill="#6c5fbd"/></svg></span>Hint</button>
+    <button class="tool" id="btnUndo"><span class="r"><svg viewBox="0 0 32 32"><path d="M12 8L5 14l7 6" fill="none" stroke="#3d8fe0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 14h12a8 8 0 0 1 0 16h-4" fill="none" stroke="#3d8fe0" stroke-width="4" stroke-linecap="round"/></svg></span>Angre</button>
+    <button class="tool main" id="btnNew"><span class="r" id="newAni"></span>Nytt brett</button>
+    <button class="tool" id="btnSettings"><span class="r"><svg viewBox="0 0 32 32"><path d="M16 4l2.2 2.8 3.5-.7.9 3.4 3.4.9-.7 3.5L28 16l-2.8 2.2.7 3.5-3.4.9-.9 3.4-3.5-.7L16 28l-2.2-2.8-3.5.7-.9-3.4-3.4-.9.7-3.5L4 16l2.8-2.2-.7-3.5 3.4-.9.9-3.4 3.5.7z" fill="#9aa3ad"/><circle cx="16" cy="16" r="4.5" fill="#fff"/></svg></span>Innstillinger</button>
+  </div>
+  <div class="help">Trykk = kryss · Hold inne og dra = kryss flere · Dobbelttrykk = let etter dyr</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(30,28,24,.4);display:none;align-items:flex-end;justify-content:center;z-index:20}
+.sheet.show{display:flex}
+.panel{background:var(--card);width:100%;max-width:540px;border-radius:26px 26px 0 0;padding:22px 20px 30px;animation:up .28s cubic-bezier(.2,1.2,.4,1)}
+@keyframes up{from{transform:translateY(60px);opacity:0}}
+.panel h2{margin:0 0 12px;font-size:22px;font-weight:700}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #eee8de}
+.row:last-of-type{border-bottom:none}
+.row label{font-weight:600}
+.row small{display:block;color:var(--muted);font-weight:500;font-size:13px}
+.seg{display:flex;background:#f1ede6;border-radius:12px;padding:3px}
+.seg button{border:none;background:none;border-radius:9px;padding:8px 12px;font-weight:600;cursor:pointer}
+.seg button.on{background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper button{width:42px;height:42px;border-radius:50%;border:none;background:#f1ede6;font-size:22px;font-weight:700;cursor:pointer}
+.stepper output{min-width:62px;text-align:center;font-weight:700;font-size:19px}
+.switch{width:54px;height:32px;border-radius:999px;border:none;background:#e3ddd2;position:relative;flex:none;cursor:pointer}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .15s}
+.switch.on{background:var(--accent)}
+.switch.on::after{left:25px}
+.pick{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pick button{width:44px;height:44px;border-radius:12px;border:none;background:#f1ede6;cursor:pointer;padding:5px;font-size:12px;font-weight:700}
+.pick button.on{background:#fff;box-shadow:0 0 0 2.5px var(--accent)}
+.pick svg{width:100%;height:100%}
+.btns{display:flex;gap:10px;margin-top:18px}
+.btn{flex:1;border:none;border-radius:16px;padding:14px;font-weight:700;font-size:16px;cursor:pointer;background:#f1ede6}
+.btn.primary{background:var(--accent);color:#fff}
+.rules{margin:0;padding-left:20px;line-height:1.55}
+.rules li{margin-bottom:6px}
+.result{text-align:center}
+.result .big{width:120px;height:120px;margin:0 auto 6px}
+.result .big.dance{animation:dance 1s ease-in-out infinite}
+.result .big.sad{animation:sad 2s ease-in-out infinite}
+@keyframes dance{0%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-14px) rotate(-8deg)}50%{transform:translateY(0) rotate(0)}75%{transform:translateY(-14px) rotate(8deg)}}
+@keyframes sad{50%{transform:rotate(-6deg) translateY(4px)}}
+.result p{color:var(--muted);margin:6px 0 0}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:25;overflow:hidden}
+.confetti i{position:absolute;top:-30px;display:block}
+</style>
+<div class="sheet" id="sheetSettings"><div class="panel">
+  <h2>Innstillinger</h2>
+  <div class="row"><label>Størrelse<small>Rader × kolonner = antall dyr</small></label>
+    <div class="stepper"><button id="sizeDown">−</button><output id="sizeOut">10×10</output><button id="sizeUp">+</button></div></div>
+  <div class="row"><label>Vanskelighet<small id="diffHelp">Enkle slutninger</small></label>
+    <div class="seg" id="diffSeg"><button data-l="1" class="on">Lett</button><button data-l="2">Vanskelig</button></div></div>
+  <div class="row"><label>Dyr</label><div class="pick" id="animalPick"></div></div>
+  <div class="row"><label>Auto-kryss<small>Krysser ut rad, kolonne, farge og naboer når du finner et dyr</small></label><button class="switch" id="autoX" aria-label="Auto-kryss"></button></div>
+  <div class="btns"><button class="btn primary" id="applySettings">Lag nytt brett</button><button class="btn" id="closeSettings">Lukk</button></div>
+</div></div>
+
+<div class="sheet" id="sheetRules"><div class="panel">
+  <h2>Regler</h2>
+  <ol class="rules">
+    <li>Det gjemmer seg nøyaktig <b>ett dyr i hver rad</b>.</li>
+    <li>Nøyaktig <b>ett dyr i hver kolonne</b>.</li>
+    <li>Nøyaktig <b>ett dyr i hvert fargefelt</b>.</li>
+    <li>To dyr står <b>aldri inntil hverandre</b>, heller ikke på skrå.</li>
+  </ol>
+  <p style="color:var(--muted);margin:12px 0 0;line-height:1.5">Trykk for å krysse ut en rute. Hold inne og dra for å krysse ut mange på en gang (starter du på et kryss, visker du ut i stedet). Dobbelttrykk for å lete etter et dyr, men bommer du, har du tapt. Hvert brett kan løses med ren logikk.</p>
+  <div class="btns"><button class="btn primary" id="closeRules">Skjønner!</button></div>
+</div></div>
+
+<div class="sheet" id="sheetResult"><div class="panel result">
+  <div class="big" id="resAni"></div>
+  <h2 id="resTitle"></h2><p id="resText"></p>
+  <div class="btns"><button class="btn primary" id="resNew">Nytt brett</button><button class="btn" id="resClose">Se brettet</button></div>
+</div></div>
+<div class="confetti" id="confetti"></div>
+
+<script id="gensrc" type="text/plain">
+// Puzzle generator + logical solver (shared by game and node test)
+function makeRng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+
+function placeAnimals(N,rnd){
+  const cols=new Array(N).fill(-1),used=new Array(N).fill(false);
+  function bt(r){
+    if(r===N)return true;
+    const order=[...Array(N).keys()].sort(()=>rnd()-0.5);
+    for(const c of order){
+      if(used[c])continue;
+      if(r>0&&Math.abs(cols[r-1]-c)<=1)continue;
+      cols[r]=c;used[c]=true;
+      if(bt(r+1))return true;
+      used[c]=false;
+    }
+    return false;
+  }
+  bt(0);return cols;
+}
+
+function growRegions(N,cols,rnd){
+  const reg=new Array(N*N).fill(-1);
+  const sizes=new Array(N).fill(1);
+  for(let r=0;r<N;r++)reg[r*N+cols[r]]=r;
+  let left=N*N-N;
+  const D=[[1,0],[-1,0],[0,1],[0,-1]];
+  while(left>0){
+    // prefer smaller regions a bit, but keep randomness so shapes vary
+    const weights=sizes.map(s=>1/Math.pow(s,0.6+rnd()*0.8));
+    let tot=weights.reduce((a,b)=>a+b,0),x=rnd()*tot,k=0;
+    for(;k<N;k++){x-=weights[k];if(x<=0)break;}
+    if(k>=N)k=N-1;
+    const front=[];
+    for(let i=0;i<N*N;i++)if(reg[i]===k){
+      const r=(i/N)|0,c=i%N;
+      for(const[dr,dc]of D){const rr=r+dr,cc=c+dc;
+        if(rr>=0&&rr<N&&cc>=0&&cc<N&&reg[rr*N+cc]===-1)front.push(rr*N+cc);}
+    }
+    if(!front.length){sizes[k]=1e9;continue;}
+    const p=front[(rnd()*front.length)|0];
+    reg[p]=k;sizes[k]++;left--;
+  }
+  return reg;
+}
+
+// Logical solver. level: 1 = easy rules, 2 = + set (pigeonhole) rules
+function logicSolve(N,reg,level){
+  const cand=new Array(N*N).fill(true),placed=new Array(N*N).fill(false);
+  const units=[];
+  for(let r=0;r<N;r++)units.push([...Array(N).keys()].map(c=>r*N+c));
+  for(let c=0;c<N;c++)units.push([...Array(N).keys()].map(r=>r*N+c));
+  for(let k=0;k<N;k++)units.push([...Array(N*N).keys()].filter(i=>reg[i]===k));
+  const unitDone=u=>u.some(i=>placed[i]);
+  function seen(i){
+    const r=(i/N)|0,c=i%N,s=[];
+    for(let j=0;j<N*N;j++){if(j===i)continue;
+      const rr=(j/N)|0,cc=j%N;
+      if(rr===r||cc===c||reg[j]===reg[i]||(Math.abs(rr-r)<=1&&Math.abs(cc-c)<=1))s.push(j);}
+    return s;
+  }
+  const seenCache=[...Array(N*N).keys()].map(seen);
+  const seenMask=seenCache.map((l,i)=>{const m=new Uint8Array(N*N);for(const j of l)m[j]=1;m[i]=1;return m;});
+  function place(i){placed[i]=true;cand[i]=false;for(const j of seenCache[i])cand[j]=false;}
+  let count=0,steps=0,maxLevelUsed=0;
+  const stuckScore=()=>{let c=0;for(let i=0;i<N*N;i++)if(cand[i])c++;return c+(N-count)*2;};
+  while(count<N){
+    let progress=false;
+    // Rule 1: unit with single candidate
+    for(const u of units){
+      if(unitDone(u))continue;
+      const cs=u.filter(i=>cand[i]);
+      if(cs.length===0)return{ok:false,score:1e9};
+      if(cs.length===1){place(cs[0]);count++;progress=true;steps++;}
+    }
+    if(progress)continue;
+    // Rule 2: a candidate that would wipe out another unit is impossible
+    const active=units.map(u=>!unitDone(u)).map((a,ui)=>a?units[ui].filter(j=>cand[j]):null);
+    for(let i=0;i<N*N;i++){
+      if(!cand[i])continue;
+      const s=seenMask[i],r=(i/N)|0,c=i%N;
+      for(let ui=0;ui<units.length;ui++){
+        const cs=active[ui];if(!cs)continue;
+        if(ui===r||ui===N+c||ui===2*N+reg[i])continue;
+        let all=true;for(const j of cs)if(!s[j]&&cand[j]){all=false;break;}
+        if(all){cand[i]=false;progress=true;break;}
+      }
+    }
+    if(progress){steps++;continue;}
+    if(level<2)return{ok:false,score:stuckScore()};
+    // Rule 3: pigeonhole — k regions confined to k rows/cols (and reverse)
+    const R=N,full=(1<<N)-1;
+    const groups=[[0,N],[N,2*N]]; // rows, cols
+    const regU=units.slice(2*N);
+    for(const[a,b]of groups){
+      const lines=units.slice(a,b);
+      // mask of lines each region touches
+      const regMask=regU.map(u=>{let m=0;for(const i of u)if(cand[i])m|=1<<(a===0?((i/N)|0):i%N);return m;});
+      const lineMask=lines.map(u=>{let m=0;for(const i of u)if(cand[i])m|=1<<reg[i];return m;});
+      const regActive=regU.map(u=>!unitDone(u)),lineActive=lines.map(u=>!unitDone(u));
+      for(let S=1;S<full&&!progress;S++){
+        const k=popc(S);
+        // regions confined to lines S
+        let inside=0,rm=0;
+        for(let g=0;g<N;g++)if(regActive[g]&&regMask[g]&&(regMask[g]&~S)===0){inside++;rm|=1<<g;}
+        let activeLines=0;for(let l=0;l<N;l++)if((S>>l)&1&&lineActive[l])activeLines++;
+        if(inside>activeLines)return{ok:false,score:1e9};
+        if(inside===activeLines&&inside>0){
+          for(let l=0;l<N;l++)if((S>>l)&1)for(const i of lines[l])if(cand[i]&&!((rm>>reg[i])&1)){cand[i]=false;progress=true;}
+        }
+        // lines confined to regions S
+        let ins2=0,lm=0;
+        for(let l=0;l<N;l++)if(lineActive[l]&&lineMask[l]&&(lineMask[l]&~S)===0){ins2++;lm|=1<<l;}
+        let activeRegs=0;for(let g=0;g<N;g++)if((S>>g)&1&&regActive[g])activeRegs++;
+        if(ins2>activeRegs)return{ok:false,score:1e9};
+        if(ins2===activeRegs&&ins2>0){
+          for(let g=0;g<N;g++)if((S>>g)&1)for(const i of regU[g]){
+            const l=a===0?((i/N)|0):i%N;
+            if(cand[i]&&!((lm>>l)&1)){cand[i]=false;progress=true;}
+          }
+        }
+      }
+      if(progress)break;
+    }
+    if(progress){steps++;maxLevelUsed=2;continue;}
+    return{ok:false,score:stuckScore()};
+  }
+  return{ok:true,placed,steps,maxLevelUsed};
+}
+function popc(x){let c=0;while(x){x&=x-1;c++;}return c;}
+
+function regionContiguous(N,reg,k,skip){
+  let start=-1,total=0;
+  for(let i=0;i<N*N;i++)if(reg[i]===k&&i!==skip){total++;if(start<0)start=i;}
+  if(total===0)return false;
+  const seen=new Uint8Array(N*N),st=[start];seen[start]=1;let n=1;
+  while(st.length){const i=st.pop(),r=(i/N)|0,c=i%N;
+    const nb=[r>0?i-N:-1,r<N-1?i+N:-1,c>0?i-1:-1,c<N-1?i+1:-1];
+    for(const j of nb)if(j>=0&&!seen[j]&&j!==skip&&reg[j]===k){seen[j]=1;n++;st.push(j);}}
+  return n===total;
+}
+
+function generate(N,level,seed,opts={}){
+  const rnd=makeRng(seed);
+  const maxRestarts=opts.maxRestarts||40,maxIter=opts.maxIter||N*N*12;
+  for(let restart=1;restart<=maxRestarts;restart++){
+    const cols=placeAnimals(N,rnd);
+    const isQ=new Uint8Array(N*N);for(let r=0;r<N;r++)isQ[r*N+cols[r]]=1;
+    let reg=growRegions(N,cols,rnd);
+    let res=logicSolve(N,reg,level),score=res.ok?0:res.score;
+    for(let it=0;it<maxIter&&score>0;it++){
+      const i=(rnd()*N*N)|0;if(isQ[i])continue;
+      const r=(i/N)|0,c=i%N,from=reg[i];
+      const nb=[r>0?i-N:-1,r<N-1?i+N:-1,c>0?i-1:-1,c<N-1?i+1:-1].filter(j=>j>=0&&reg[j]!==from);
+      if(!nb.length)continue;
+      const to=reg[nb[(rnd()*nb.length)|0]];
+      if(!regionContiguous(N,reg,from,i))continue;
+      reg[i]=to;
+      const r2=logicSolve(N,reg,level),s2=r2.ok?0:r2.score;
+      if(s2<=score||rnd()<0.02){score=s2;res=r2;}else reg[i]=from;
+    }
+    if(score===0){
+      if(level===2&&N>=7&&res.maxLevelUsed<2&&restart<maxRestarts){
+        // try to make it need the harder rule: not required, accept anyway after a few restarts
+        if(restart<4)continue;
+      }
+      return{reg,cols,tries:restart,needsSets:res.maxLevelUsed===2};
+    }
+  }
+  return null;
+}
+
+
+self.onmessage=e=>{const{N,level,seed}=e.data;self.postMessage(generate(N,level,seed));};
+</script>
+<script>
+{
+const COLORS=["#5aaee8","#f29cc4","#eda12a","#8fcf5b","#c25ec9","#a8713f","#f2d24b","#46a89a","#ec6b5e","#7b86e0","#c9da4f","#9aa3ad"];
+const CNAMES=["blå","rosa","oransje","grønn","lilla","brune","gule","turkise","røde","indigo","lime","grå"];
+const eyesW=(x1,x2,y,r,ink)=>[x1,x2].map(x=>`<g class="eye"><circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="${ink}" stroke-width="2"/><circle cx="${x+1}" cy="${y+2}" r="${r*.62}" fill="#1d1c22"/><circle cx="${x+2.8}" cy="${y-1}" r="${r*.24}" fill="#fff"/></g>`).join("");
+const eyesB=(x1,x2,y,r)=>[x1,x2].map(x=>`<g class="eye"><circle cx="${x}" cy="${y}" r="${r}" fill="#1f1a18"/><circle cx="${x+r*.35}" cy="${y-r*.35}" r="${r*.34}" fill="#fff"/></g>`).join("");
+const blush=(y,x1=24,x2=76)=>`<ellipse cx="${x1}" cy="${y}" rx="6.5" ry="3.8" fill="#f7a3b8" opacity=".75"/><ellipse cx="${x2}" cy="${y}" rx="6.5" ry="3.8" fill="#f7a3b8" opacity=".75"/>`;
+const mouth=(y,ink)=>`<path d="M43 ${y} q3.5 4.5 7 0 q3.5 4.5 7 0" stroke="${ink}" stroke-width="2.3" fill="none" stroke-linecap="round"/>`;
+const ANIMALS={
+  katt:{n:"katt",pl:"katter",def:"kattene",base:"#2d2c33",
+    outer:f=>`<path d="M13 54L19 8L47 30Z" fill="${f}" stroke="${f}" stroke-width="4" stroke-linejoin="round"/><path d="M87 54L81 8L53 30Z" fill="${f}" stroke="${f}" stroke-width="4" stroke-linejoin="round"/><ellipse cx="50" cy="59" rx="39" ry="33" fill="${f}"/>`,
+    detail:`<path d="M22 40L23.5 19L38 31Z" fill="#f4a6b8"/><path d="M78 40L76.5 19L62 31Z" fill="#f4a6b8"/><path d="M44 28Q50 25 56 28L61 62Q50 66 39 62Z" fill="#fff"/><ellipse cx="50" cy="74" rx="23" ry="15" fill="#fff"/>${eyesW(33,67,55,11,"#2d2c33")}<path d="M45.5 66h9l-4.5 5z" fill="#f28aa5"/>${mouth(75,"#2d2c33")}${blush(71,27,73)}`},
+  bjorn:{n:"bjørn",pl:"bjørner",def:"bjørnene",base:"#b47a48",
+    outer:f=>`<circle cx="21" cy="27" r="14" fill="${f}"/><circle cx="79" cy="27" r="14" fill="${f}"/><circle cx="50" cy="58" r="38" fill="${f}"/>`,
+    detail:`<circle cx="21" cy="27" r="7.5" fill="#e9c49b"/><circle cx="79" cy="27" r="7.5" fill="#e9c49b"/><ellipse cx="50" cy="71" rx="20" ry="15" fill="#f1d8b7"/>${eyesB(34,66,54,5.8)}<ellipse cx="50" cy="65" rx="7" ry="5" fill="#2a1f18"/><path d="M50 69v4M44 75q6 5 12 0" stroke="#2a1f18" stroke-width="2.3" fill="none" stroke-linecap="round"/>${blush(66,22,78)}`},
+  kanin:{n:"kanin",pl:"kaniner",def:"kaninene",base:"#f4f1ee",light:1,
+    outer:f=>`<ellipse cx="35" cy="24" rx="10.5" ry="24" fill="${f}" transform="rotate(-8 35 24)"/><ellipse cx="65" cy="24" rx="10.5" ry="24" fill="${f}" transform="rotate(8 65 24)"/><ellipse cx="50" cy="63" rx="36" ry="31" fill="${f}"/>`,
+    detail:`<ellipse cx="35" cy="26" rx="5" ry="17" fill="#f6b3c4" transform="rotate(-8 35 26)"/><ellipse cx="65" cy="26" rx="5" ry="17" fill="#f6b3c4" transform="rotate(8 65 26)"/>${eyesB(36,64,60,5.6)}<path d="M46 67h8l-4 4.5z" fill="#f28aa5"/>${mouth(75,"#6b5d5a")}<path d="M46 80h3.5v4h-3.5zM50.5 80h3.5v4h-3.5z" fill="#fff" stroke="#d8d0cc" stroke-width="1"/>${blush(70,24,76)}`},
+  rev:{n:"rev",pl:"rever",def:"revene",base:"#f08a2c",
+    outer:f=>`<path d="M11 52L20 6L47 31Z" fill="${f}" stroke="${f}" stroke-width="4" stroke-linejoin="round"/><path d="M89 52L80 6L53 31Z" fill="${f}" stroke="${f}" stroke-width="4" stroke-linejoin="round"/><ellipse cx="50" cy="58" rx="39" ry="32" fill="${f}"/>`,
+    detail:`<path d="M21 36L22.5 15L37 30Z" fill="#5b3a2a"/><path d="M79 36L77.5 15L63 30Z" fill="#5b3a2a"/><path d="M11 58Q28 94 50 86Q72 94 89 58Q72 70 50 66Q28 70 11 58Z" fill="#fff"/>${eyesB(34,66,53,5.8)}<ellipse cx="50" cy="72" rx="5.5" ry="4" fill="#2a1f18"/><path d="M45 78q5 4 10 0" stroke="#2a1f18" stroke-width="2.2" fill="none" stroke-linecap="round"/>`},
+  panda:{n:"panda",pl:"pandaer",def:"pandaene",base:"#fbfbfb",light:1,
+    outer:f=>`<circle cx="22" cy="27" r="13.5" fill="${f}"/><circle cx="78" cy="27" r="13.5" fill="${f}"/><circle cx="50" cy="58" r="38" fill="${f}"/>`,
+    detail:`<circle cx="22" cy="27" r="13.5" fill="#26262b"/><circle cx="78" cy="27" r="13.5" fill="#26262b"/><ellipse cx="34" cy="56" rx="10" ry="13" fill="#26262b" transform="rotate(28 34 56)"/><ellipse cx="66" cy="56" rx="10" ry="13" fill="#26262b" transform="rotate(-28 66 56)"/><g class="eye"><circle cx="35" cy="54" r="4.4" fill="#fff"/><circle cx="35.8" cy="54.8" r="2.4" fill="#1d1c22"/></g><g class="eye"><circle cx="65" cy="54" r="4.4" fill="#fff"/><circle cx="64.2" cy="54.8" r="2.4" fill="#1d1c22"/></g><ellipse cx="50" cy="69" rx="6.5" ry="4.5" fill="#26262b"/><path d="M50 73v3M45 78q5 4 10 0" stroke="#26262b" stroke-width="2.2" fill="none" stroke-linecap="round"/>${blush(70,23,77)}`}
+};
+const AKEYS=Object.keys(ANIMALS);
+const svgA=(k,sil)=>{const a=ANIMALS[k];return `<svg viewBox="0 0 100 100" style="--bd:${(Math.random()*4).toFixed(2)}s">${sil?a.outer(sil):(a.light?`<g stroke="#d9d1c7" stroke-width="3">${a.outer(a.base)}</g>`:a.outer(a.base))+a.detail}</svg>`;};
+const XSVG=`<svg class="x in" viewBox="0 0 10 10"><path d="M2.4 2.4L7.6 7.6M7.6 2.4L2.4 7.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+const HEART=c=>`<svg viewBox="0 0 20 18" width="100%" height="100%"><path d="M10 17S1 11.5 1 5.6A4.6 4.6 0 0 1 10 3.7a4.6 4.6 0 0 1 9 1.9C19 11.5 10 17 10 17z" fill="${c}"/></svg>`;
+const STAR=c=>`<svg viewBox="0 0 20 20" width="100%" height="100%"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.5 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z" fill="${c}"/></svg>`;
+
+const $=id=>document.getElementById(id);
+const board=$("board"),fx=$("fx");
+let settings={N:10,level:1,autoX:false,animal:"katt"},pending={...settings};
+let st=null,timerId=null,worker=null,token=0,undo=[];
+
+// ---------- generation ----------
+const src=$("gensrc").textContent;
+function genInline(N,l,s){return new Function(src.replace(/self\.onmessage[\s\S]*$/,"")+";return generate;")()(N,l,s);}
+function request(N,level){
+  const t=++token,seed=(Math.random()*2**31)|0;
+  const ak=settings.animal==="random"?AKEYS[(Math.random()*AKEYS.length)|0]:settings.animal;
+  $("loadAni").innerHTML=svgA(ak);
+  $("loading").classList.add("show");
+  $("loadtxt").textContent=N>=12&&level===2?"Dyrene gjemmer seg… (store vanskelige brett tar litt tid)":`${ANIMALS[ak].def[0].toUpperCase()+ANIMALS[ak].def.slice(1)} gjemmer seg…`;
+  if(worker){worker.terminate();worker=null;}
+  const done=g=>{if(t!==token)return;$("loading").classList.remove("show");if(g)start(N,level,g,ak);else request(N,level);};
+  try{
+    worker=new Worker(URL.createObjectURL(new Blob([src],{type:"text/javascript"})));
+    worker.onmessage=e=>{done(e.data);worker&&worker.terminate();worker=null;};
+    worker.onerror=()=>{worker=null;setTimeout(()=>done(genInline(N,level,seed)),30);};
+    worker.postMessage({N,level,seed});
+  }catch(e){setTimeout(()=>done(genInline(N,level,seed)),30);}
+}
+
+// ---------- game ----------
+function start(N,level,g,ak){
+  const colorOf=shuffle([...Array(N).keys()]);
+  const hid=new Array(N*N).fill(false);
+  for(let r=0;r<N;r++)hid[r*N+g.cols[r]]=true;
+  st={N,level,reg:g.reg,colorOf,animal:ak,hid,marks:new Array(N*N).fill(false),revealed:new Array(N*N).fill(false),found:0,over:false,start:null,elapsed:0};
+  undo=[];lastTap={i:-1};
+  setSub();render();resetTimer();
+  $("newAni").innerHTML=svgA(ak);save();
+}
+const setSub=()=>$("subtitle").textContent=`${st.N}×${st.N} · ${st.level===1?"Lett":"Vanskelig"} · ${ANIMALS[st.animal].pl}`;
+const col=i=>COLORS[st.colorOf[st.reg[i]]%COLORS.length];
+
+function render(){
+  const {N}=st;
+  board.style.gridTemplateColumns=board.style.gridTemplateRows=`repeat(${N},1fr)`;
+  board.innerHTML=Array.from({length:N*N},(_,i)=>`<div class="cell" data-i="${i}" style="background:${col(i)}"></div>`).join("");
+  sizeVars();
+  for(let i=0;i<N*N;i++)paint(i,false);
+  renderFound();
+}
+function sizeVars(){
+  if(!st)return;
+  const cs=board.clientWidth/st.N;board.style.setProperty("--cs",cs+"px");board.style.setProperty("--gap",Math.max(2,Math.round(cs*.055*2)/2)+"px");
+  const w=$("found").clientWidth;$("found").style.setProperty("--fs",Math.min(34,(w-st.N*4)/st.N)+"px");
+}
+new ResizeObserver(sizeVars).observe(board);
+
+function paint(i,anim=true){
+  const el=board.children[i];if(!el)return;saveSoon();
+  if(st.revealed[i]&&st.hid[i])el.innerHTML=`<span class="ani${anim?" peek":""}">${svgA(st.animal)}</span>`;
+  else el.innerHTML=st.marks[i]?(anim?XSVG:XSVG.replace(" in","")):"";
+}
+function renderFound(popK=-1){
+  const {N,reg,revealed,hid}=st,got=new Set();
+  revealed.forEach((v,i)=>{if(v&&hid[i])got.add(reg[i]);});
+  $("found").innerHTML=[...Array(N).keys()].map(k=>`<span class="s${k===popK?" pop":""}">${got.has(k)?svgA(st.animal):svgA(st.animal,COLORS[st.colorOf[k]])}</span>`).join("");
+}
+
+// ---------- input: tap / double tap / hold & drag ----------
+let g=null,lastTap={i:-1};
+function cellAt(x,y){const e=document.elementFromPoint(x,y);const c=e&&e.closest&&e.closest(".cell");return c&&board.contains(c)?+c.dataset.i:-1;}
+board.addEventListener("contextmenu",e=>e.preventDefault());
+board.addEventListener("pointerdown",e=>{
+  if(!st||st.over)return;
+  const i=cellAt(e.clientX,e.clientY);if(i<0)return;
+  e.preventDefault();
+  try{board.setPointerCapture(e.pointerId);}catch(_){}
+  board.children[i].classList.add("press");
+  g={id:e.pointerId,start:i,last:i,painting:false,batch:[],timer:setTimeout(beginPaint,280)};
+});
+board.addEventListener("pointermove",e=>{
+  if(!g||e.pointerId!==g.id)return;
+  const i=cellAt(e.clientX,e.clientY);if(i<0)return;
+  if(!g.painting&&i!==g.start)beginPaint();
+  if(g.painting&&i!==g.last){line(g.last,i).forEach(applyPaint);g.last=i;}
+});
+const endG=(e,tapOk)=>{
+  if(!g||e.pointerId!==g.id)return;
+  clearTimeout(g.timer);
+  board.children[g.start]&&board.children[g.start].classList.remove("press");
+  if(g.painting){if(g.batch.length)undo.push(g.batch);}
+  else if(tapOk)tap(g.start);
+  g=null;
+};
+board.addEventListener("pointerup",e=>endG(e,true));
+board.addEventListener("pointercancel",e=>endG(e,false));
+function beginPaint(){
+  if(!g||g.painting)return;
+  clearTimeout(g.timer);g.painting=true;lastTap={i:-1};
+  board.children[g.start].classList.remove("press");
+  startClock();
+  g.value=st.revealed[g.start]?true:!st.marks[g.start];
+  applyPaint(g.start);
+  if(navigator.vibrate)navigator.vibrate(8);
+}
+function applyPaint(i){
+  if(st.revealed[i]||st.marks[i]===g.value)return;
+  g.batch.push([i,st.marks[i]]);st.marks[i]=g.value;paint(i);
+}
+function line(a,b){
+  const N=st.N,r0=(a/N)|0,c0=a%N,r1=(b/N)|0,c1=b%N,n=Math.max(Math.abs(r1-r0),Math.abs(c1-c0)),out=[];
+  for(let s=1;s<=n;s++)out.push(Math.round(r0+(r1-r0)*s/n)*N+Math.round(c0+(c1-c0)*s/n));
+  return out;
+}
+function tap(i){
+  if(st.revealed[i])return;
+  startClock();
+  const now=performance.now();
+  if(lastTap.i===i&&now-lastTap.t<340){
+    st.marks[i]=lastTap.prev;
+    if(undo[undo.length-1]===lastTap.entry)undo.pop();
+    lastTap={i:-1};
+    search(i);
+  }else{
+    const entry=[[i,st.marks[i]]];
+    lastTap={i,t:now,prev:st.marks[i],entry};
+    st.marks[i]=!st.marks[i];undo.push(entry);paint(i);
+  }
+}
+function search(i){
+  if(st.hid[i]){
+    st.revealed[i]=true;st.marks[i]=false;st.found++;
+    paint(i);
+    const el=board.children[i];el.classList.remove("found");void el.offsetWidth;el.classList.add("found");
+    burst(i);
+    if(navigator.vibrate)navigator.vibrate(18);
+    renderFound(st.reg[i]);
+    if(settings.autoX)autoMark(i);
+    if(st.found===st.N)win();
+  }else lose(i);
+}
+function autoMark(i){
+  const {N}=st,batch=[];let d=0;
+  for(let j=0;j<N*N;j++){
+    if(j===i||st.revealed[j]||st.marks[j]||!sees(i,j))continue;
+    batch.push([j,false]);st.marks[j]=true;
+    const jj=j;setTimeout(()=>paint(jj),120+Math.hypot(((jj/N)|0)-((i/N)|0),jj%N-i%N)*45);
+  }
+  if(batch.length)undo.push(batch);
+}
+function sees(i,j){
+  const N=st.N,r=(i/N)|0,c=i%N,rr=(j/N)|0,cc=j%N;
+  return rr===r||cc===c||st.reg[j]===st.reg[i]||(Math.abs(rr-r)<=1&&Math.abs(cc-c)<=1);
+}
+
+// ---------- effects ----------
+function cellBox(i){const c=board.children[i],w=$("wrap").getBoundingClientRect(),r=c.getBoundingClientRect();return{x:r.left-w.left+r.width/2,y:r.top-w.top+r.height/2,s:r.width};}
+function burst(i){
+  const b=cellBox(i),cs=[col(i),"#ff7aa8","#ffd34d","#ffffff"];
+  const ring=document.createElement("i");
+  Object.assign(ring.style,{left:b.x-b.s/2+"px",top:b.y-b.s/2+"px",width:b.s+"px",height:b.s+"px",borderRadius:"50%",border:"3px solid #fff"});
+  fx.appendChild(ring);
+  ring.animate([{transform:"scale(.6)",opacity:1},{transform:"scale(2.1)",opacity:0}],{duration:600,easing:"ease-out"}).onfinish=()=>ring.remove();
+  for(let k=0;k<12;k++){
+    const p=document.createElement("i"),sz=b.s*(.22+Math.random()*.18),a=k/12*Math.PI*2+Math.random()*.4,d=b.s*(.9+Math.random()*.8);
+    Object.assign(p.style,{left:b.x-sz/2+"px",top:b.y-sz/2+"px",width:sz+"px",height:sz+"px"});
+    p.innerHTML=(k%3?HEART:STAR)(cs[k%cs.length]);
+    fx.appendChild(p);
+    p.animate([{transform:"translate(0,0) scale(.2) rotate(0)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d-b.s*.3}px) scale(1) rotate(${(Math.random()-.5)*90}deg)`,opacity:1,offset:.6},{transform:`translate(${Math.cos(a)*d*1.15}px,${Math.sin(a)*d+b.s*.25}px) scale(.6)`,opacity:0}],{duration:850+Math.random()*300,easing:"cubic-bezier(.2,.8,.4,1)"}).onfinish=()=>p.remove();
+  }
+}
+function confetti(){
+  const box=$("confetti");
+  for(let k=0;k<70;k++){
+    const p=document.createElement("i"),sz=8+Math.random()*12,heart=k%4===0,c=COLORS[k%COLORS.length];
+    Object.assign(p.style,{left:Math.random()*100+"vw",width:sz+"px",height:heart?sz+"px":sz*.6+"px",background:heart?"none":c,borderRadius:"3px"});
+    if(heart)p.innerHTML=HEART("#ff7aa8");
+    box.appendChild(p);
+    const dx=(Math.random()-.5)*160;
+    p.animate([{transform:"translate(0,0) rotate(0)"},{transform:`translate(${dx}px,${innerHeight+60}px) rotate(${(Math.random()-.5)*900}deg)`}],{duration:2200+Math.random()*1600,delay:Math.random()*700,easing:"cubic-bezier(.25,.4,.5,1)",fill:"backwards"}).onfinish=()=>p.remove();
+  }
+}
+function celebrate(){
+  const cells=[...Array(st.N*st.N).keys()].filter(i=>st.hid[i]).sort((a,b)=>a-b);
+  cells.forEach((i,k)=>{
+    const a=board.children[i].querySelector(".ani");if(!a)return;
+    a.classList.remove("peek");
+    a.animate([{transform:"none"},{transform:"translateY(-38%) scale(1.12,.92) rotate(-8deg)",offset:.3},{transform:"translateY(0) scale(1.08,.9)",offset:.55},{transform:"translateY(-16%) rotate(8deg)",offset:.75},{transform:"none"}],{duration:700,delay:k*110,iterations:2,easing:"ease-in-out"});
+    setTimeout(()=>burst(i),k*110+150);
+  });
+  [...board.children].forEach((c,i)=>{if(!st.hid[i])c.animate([{opacity:1},{opacity:.55},{opacity:1}],{duration:1400,delay:((i/st.N)|0)*60});});
+  setTimeout(confetti,cells.length*110);
+}
+
+// ---------- end states ----------
+function win(){
+  st.over=true;save();stopClock();$("toast").classList.remove("show");
+  setTimeout(celebrate,550);
+  const a=ANIMALS[st.animal];
+  $("resAni").innerHTML=svgA(st.animal);$("resAni").className="big dance";
+  $("resTitle").textContent=`Du fant alle ${a.def}!`;
+  $("resText").textContent=`${st.N}×${st.N} ${st.level===1?"lett":"vanskelig"} på ${fmt(elapsed())}.`;
+  setTimeout(()=>$("sheetResult").classList.add("show"),550+st.N*110+1600);
+}
+function lose(i){
+  st.over=true;save();stopClock();$("toast").classList.remove("show");
+  const el=board.children[i];el.innerHTML="";el.classList.add("wrong");
+  if(navigator.vibrate)navigator.vibrate([60,40,60]);
+  setTimeout(()=>st.hid.forEach((h,j)=>{if(h&&!st.revealed[j]){const c=board.children[j];c.classList.add("ghost");c.innerHTML=`<span class="ani peek">${svgA(st.animal)}</span>`;}}),500);
+  const a=ANIMALS[st.animal];
+  $("resAni").innerHTML=svgA(st.animal);$("resAni").className="big sad";
+  $("resTitle").textContent=`Ingen ${a.n} der!`;
+  $("resText").textContent=`Du fant ${st.found} av ${st.N}. De bleke dyrene viser hvor de gjemte seg.`;
+  setTimeout(()=>$("sheetResult").classList.add("show"),1500);
+}
+
+// ---------- hint ----------
+function hint(){
+  if(!st||st.over)return;
+  const {N,reg}=st,M=N*N;
+  const wrong=[...Array(M).keys()].filter(i=>st.marks[i]&&st.hid[i]);
+  if(wrong.length){const i=wrong[0];pushUndo([[i,true]]);st.marks[i]=false;paint(i);flash([i],"hintani");return toast("Det krysset var feil – her kan det godt gjemme seg et dyr. Jeg fjernet det.");}
+  const placed=[...Array(M).keys()].filter(i=>st.revealed[i]&&st.hid[i]);
+  const seen=i=>placed.some(p=>sees(p,i));
+  const lone=[...Array(M).keys()].filter(i=>!st.revealed[i]&&!st.marks[i]&&seen(i));
+  if(lone.length){markHint(lone);return toast("Ruter i samme rad, kolonne og farge som et funnet dyr, og rutene rett rundt det, er tomme.");}
+  const cand=[...Array(M).keys()].map(i=>!st.revealed[i]&&!st.marks[i]);
+  const units=[];
+  for(let r=0;r<N;r++)units.push({name:`rad ${r+1}`,cells:[...Array(N).keys()].map(c=>r*N+c)});
+  for(let c=0;c<N;c++)units.push({name:`kolonne ${c+1}`,cells:[...Array(N).keys()].map(r=>r*N+c)});
+  for(let k=0;k<N;k++)units.push({name:`det ${CNAMES[st.colorOf[k]]} feltet`,cells:[...Array(M).keys()].filter(i=>reg[i]===k),reg:true});
+  const open=units.filter(u=>!u.cells.some(i=>st.revealed[i]&&st.hid[i])).map(u=>({...u,cand:u.cells.filter(i=>cand[i])}));
+  const one=open.find(u=>u.cand.length===1);
+  if(one){flash(one.cand,"hintani");zone(one.cells);return toast(`Det er bare én mulig rute igjen i ${one.name}. Dobbelttrykk på den som blinker!`);}
+  for(const u of [...open].sort((a,b)=>a.cand.length-b.cand.length)){
+    const el=[...Array(M).keys()].filter(i=>cand[i]&&!u.cells.includes(i)&&u.cand.every(j=>sees(i,j)));
+    if(el.length){zone(u.cand);markHint(el);return toast(`Et dyr i en av de markerte rutene ville sperret alle mulige plasser i ${u.name}. Derfor er de tomme.`);}
+  }
+  // pigeonhole
+  const regU=open.filter(u=>u.reg);
+  for(const [kind,idx] of [["rader",i=>(i/N)|0],["kolonner",i=>i%N]]){
+    for(let S=1;S<(1<<N)-1;S++){
+      const lines=[...Array(N).keys()].filter(l=>(S>>l)&1);
+      const openLines=lines.filter(l=>open.some(u=>u.name===(kind==="rader"?`rad ${l+1}`:`kolonne ${l+1}`)));
+      const inside=regU.filter(u=>u.cand.length&&u.cand.every(i=>(S>>idx(i))&1));
+      if(inside.length&&inside.length===openLines.length){
+        const ks=new Set(inside.map(u=>reg[u.cells[0]]));
+        const el=[...Array(M).keys()].filter(i=>cand[i]&&(S>>idx(i))&1&&!ks.has(reg[i]));
+        if(el.length){inside.forEach(u=>zone(u.cand));markHint(el);return toast(`${inside.length} fargefelt får bare plass i de samme ${inside.length} ${kind}. Da er resten av disse ${kind} tomme.`);}
+      }
+    }
+  }
+  toast("Se etter fargefeltet med færrest mulige ruter igjen.");
+}
+function pushUndo(b){undo.push(b);}
+function markHint(cells){const b=cells.map(i=>[i,st.marks[i]]);cells.forEach(i=>{st.marks[i]=true;paint(i);});pushUndo(b);flash(cells);}
+function flash(cells,cls="hintx"){cells.forEach(i=>{const c=board.children[i];c.classList.remove(cls);void c.offsetWidth;c.classList.add(cls);setTimeout(()=>c.classList.remove(cls),3100);});}
+function zone(cells){cells.forEach(i=>{const c=board.children[i];c.classList.remove("zone");void c.offsetWidth;c.classList.add("zone");setTimeout(()=>c.classList.remove("zone"),2700);});}
+let toastT;function toast(t){const e=$("toast");e.textContent=t;e.classList.add("show");clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove("show"),4200);}
+
+// ---------- clock ----------
+const elapsed=()=>st?(st.start?Math.floor((Date.now()-st.start)/1000):st.elapsed||0):0;
+const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+function tick(){$("timer").textContent=fmt(elapsed());}
+function startClock(){if(!st.start&&!st.over){st.start=Date.now()-(st.elapsed||0)*1000;clearInterval(timerId);timerId=setInterval(tick,500);}}
+function stopClock(){st.elapsed=elapsed();st.start=null;clearInterval(timerId);tick();}
+function resetTimer(){clearInterval(timerId);$("timer").textContent="0:00";}
+
+// ---------- UI ----------
+const open=id=>$(id).classList.add("show"),close=id=>$(id).classList.remove("show");
+document.querySelectorAll(".sheet").forEach(s=>s.addEventListener("click",e=>{if(e.target===s)s.classList.remove("show");}));
+$("btnNew").onclick=()=>request(settings.N,settings.level);
+$("btnRules").onclick=()=>open("sheetRules");$("closeRules").onclick=()=>close("sheetRules");
+$("btnHint").onclick=hint;
+$("btnUndo").onclick=()=>{if(!st||st.over)return;const b=undo.pop();if(!b)return toast("Ingenting å angre.");b.forEach(([i,v])=>{if(!st.revealed[i]){st.marks[i]=v;paint(i);}});lastTap={i:-1};};
+$("btnSettings").onclick=()=>{pending={...settings};sync();open("sheetSettings");};
+$("closeSettings").onclick=()=>{settings.autoX=pending.autoX;close("sheetSettings");};
+$("applySettings").onclick=()=>{settings={...pending};close("sheetSettings");request(settings.N,settings.level);};
+$("sizeDown").onclick=()=>{pending.N=Math.max(5,pending.N-1);sync();};
+$("sizeUp").onclick=()=>{pending.N=Math.min(12,pending.N+1);sync();};
+$("diffSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{pending.level=+b.dataset.l;sync();});
+$("autoX").onclick=()=>{pending.autoX=!pending.autoX;sync();};
+$("animalPick").innerHTML=`<button data-a="random" aria-label="Tilfeldig">Tilf.</button>`+AKEYS.map(k=>`<button data-a="${k}" aria-label="${ANIMALS[k].n}">${svgA(k)}</button>`).join("");
+$("animalPick").querySelectorAll("button").forEach(b=>b.onclick=()=>{pending.animal=b.dataset.a;sync();});
+function sync(){
+  $("sizeOut").textContent=`${pending.N}×${pending.N}`;
+  $("diffSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",+b.dataset.l===pending.level));
+  $("diffHelp").textContent=pending.level===1?"Enkle slutninger":"Krever mønstre over flere felt";
+  $("autoX").classList.toggle("on",pending.autoX);
+  $("animalPick").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.a===pending.animal));
+}
+$("resNew").onclick=()=>{close("sheetResult");request(settings.N,settings.level);};
+$("resClose").onclick=()=>close("sheetResult");
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=(Math.random()*(i+1))|0;[a[i],a[j]]=[a[j],a[i]];}return a;}
+
+// ---------- save locally (app keeps the board when closed) ----------
+let saveT;
+function save(){try{localStorage.setItem("sudokat",JSON.stringify({settings,st:st&&!st.over?{...st,elapsed:elapsed(),start:null}:null}));}catch(e){}}
+function saveSoon(){clearTimeout(saveT);saveT=setTimeout(save,400);}
+addEventListener("pagehide",save);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)save();});
+function loadLocal(){try{return JSON.parse(localStorage.getItem("sudokat")||"null");}catch(e){return null;}}
+
+// ---------- keep the game across page updates ----------
+const hot=window.claude&&window.claude.hot;
+if(hot)hot.snapshot(()=>({settings,st:st&&{...st,elapsed:elapsed(),start:null}}));
+function boot(d){
+  d=(d&&(d.st||d.settings))?d:(loadLocal()||{});
+  if(d.settings)settings={...settings,...d.settings};
+  if(d.st&&d.st.reg&&d.st.animal){
+    st={...d.st,start:null};$("loading").classList.remove("show");
+    setSub();render();$("newAni").innerHTML=svgA(st.animal);tick();
+  }else request(settings.N,settings.level);
+}
+try{hot&&hot.ready?hot.ready(boot):boot(hot&&hot.data);}catch(e){boot({});}
+}
+</script>
+<style>
+.install{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));background:#fff;border-radius:20px;box-shadow:0 8px 30px rgba(40,30,10,.25);padding:14px 44px 14px 14px;display:none;gap:12px;align-items:center;z-index:40;font-size:15px;line-height:1.35}
+.install.show{display:flex}
+.install img{width:52px;height:52px;border-radius:12px;flex:none}
+.install b{display:block;font-size:16px}
+.install .share{display:inline-block;width:16px;height:18px;vertical-align:-3px}
+.install button{position:absolute;top:8px;right:8px;width:32px;height:32px;border:none;border-radius:50%;background:#f1ede6;font-size:18px;cursor:pointer}
+</style>
+<div class="install" id="install"><img src="icon-180.png" alt=""><div><b>Installer Sudokat</b>Trykk <svg class="share" viewBox="0 0 16 18"><path d="M8 1v11M4.5 4.5L8 1l3.5 3.5M3 8H2v9h12V8h-1" fill="none" stroke="#3d8fe0" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg> Del, og velg <b style="display:inline;font-size:15px">Legg til på Hjem-skjerm</b>.</div><button id="installX" aria-label="Lukk">×</button></div>
+<script>
+{
+  if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+  let seen=false;try{seen=localStorage.getItem("sudokat-install-x")==="1";}catch(e){}
+  if(ios&&!standalone&&!seen&&window.top===window)setTimeout(()=>document.getElementById("install").classList.add("show"),1500);
+  document.getElementById("installX").onclick=()=>{document.getElementById("install").classList.remove("show");try{localStorage.setItem("sudokat-install-x","1");}catch(e){}};
+}
+</script>
+</body>
+</html>

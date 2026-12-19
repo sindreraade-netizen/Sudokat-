@@ -1,0 +1,31 @@
+SUDOKAT – slik installerer du appen på iPhone
+=============================================
+
+Appen er en "web-app": den legges på Hjem-skjermen med eget ikon,
+åpnes i fullskjerm uten nettleserlinje, husker brettet ditt og
+virker uten nett etter første åpning.
+
+Den må ligge på en nettadresse (https) én gang. Det enkleste er gratis
+GitHub Pages:
+
+1. Lag en gratis konto på github.com (hvis du ikke har en).
+2. Trykk "+" > "New repository", gi det navnet sudokat, velg Public, Create.
+3. Trykk "uploading an existing file" og dra inn ALLE filene i denne
+   mappen (index.html, sw.js, manifest.webmanifest og alle icon-*.png).
+   Trykk "Commit changes".
+4. Gå til Settings > Pages. Under "Branch" velg main og / (root), Save.
+5. Etter et minutt får du en adresse som
+   https://DITTNAVN.github.io/sudokat/
+
+Alternativ: app.netlify.com/drop – dra hele mappen inn i nettleseren
+(krever gratis konto for at siden skal bli liggende).
+
+På iPhone:
+1. Åpne adressen i Safari.
+2. Trykk Del-knappen (firkant med pil opp).
+3. Velg "Legg til på Hjem-skjerm" > Legg til.
+
+Nå ligger Sudokat på Hjem-skjermen som en vanlig app.
+
+Oppdatere senere: last opp ny index.html og øk tallet i sw.js
+(CACHE = "sudokat-v1" -> "sudokat-v2"), så henter appen den nye versjonen.
